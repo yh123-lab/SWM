@@ -1,0 +1,26 @@
+# 编译产物
+target/
+build/
+out/
+
+# IDE 文件
+.idea/
+*.iml
+.vscode/
+*.swp
+
+# 日志与临时文件
+*.log
+logs/
+.DS_Store
+Thumbs.db
+
+# 本地环境变量（数据库口令等），禁止入库
+.env
+.env.local
+*.local.yml
+application-local.yml
+
+# 本地数据库文件
+*.sqlite
+*.db
