@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>智慧仓储管理系统</title>
+<style>
+  :root {
+    --primary:#2563eb; --primary-dark:#1d4ed8; --bg:#f1f5f9; --card:#fff; --text:#0f172a;
+    --muted:#64748b; --border:#e2e8f0; --danger:#dc2626; --ok:#16a34a; --warn:#d97706;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:"Microsoft YaHei","PingFang SC",sans-serif; background:var(--bg); color:var(--text); font-size:14px; }
+  header { background:var(--primary); color:#fff; padding:14px 32px; display:flex; justify-content:space-between; align-items:center; }
+  header h1 { font-size:19px; font-weight:600; }
+  header .right { display:flex; align-items:center; gap:14px; font-size:13px; }
+  header .who b { font-weight:600; }
+  header .role { background:rgba(255,255,255,.2); border-radius:999px; padding:2px 10px; font-size:12px; }
+  header .logout { background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.45); color:#fff;
+                   border-radius:6px; padding:6px 12px; font-size:12px; cursor:pointer; }
+  header .logout:hover { background:rgba(255,255,255,.28); }
+  nav { display:flex; gap:2px; background:var(--card); padding:0 32px; border-bottom:1px solid var(--border); overflow-x:auto; }
+  nav button { border:none; background:none; padding:13px 18px; font-size:14px; cursor:pointer; color:var(--muted);
+               border-bottom:2px solid transparent; white-space:nowrap; }
+  nav button.active { color:var(--primary); border-bottom-color:var(--primary); font-weight:600; }
+  @media (max-width:900px) {
+    header h1 { font-size:16px; }
+    nav { padding:0 12px; }
+    nav button { padding:12px 10px; font-size:12.5px; }
+    main { padding:16px 14px 32px; }
+    /* 窄屏隐藏非关键列，避免中文被逐字折行 */
+    #panel-product th:nth-child(5), #panel-product td:nth-child(5),
+    #panel-product th:nth-child(8), #panel-product td:nth-child(8) { display:none; }
+    #panel-product td:nth-child(3) { white-space:nowrap; }
+    .stats { grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); }
+  }
+  main { padding:22px 32px 40px; max-width:1280px; margin:0 auto; }
+  .panel { display:none; }
+  .panel.active { display:block; }
+  .card { background:var(--card); border-radius:8px; padding:18px 20px; margin-bottom:18px; box-shadow:0 1px 3px rgba(0,0,0,.06); overflow-x:auto; }
+  .card h2 { font-size:15px; margin-bottom:14px; }
+  .card h2 .sub { font-size:12px; color:var(--muted); font-weight:400; margin-left:8px; }
+  .toolbar { display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; align-items:center; }
+  input, select { padding:8px 10px; border:1px solid var(--border); border-radius:6px; font-size:13px; outline:none; background:#fff; }
+  input:focus, select:focus { border-color:var(--primary); }
+  .btn { padding:8px 15px; border:none; border-radius:6px; cursor:pointer; font-size:13px; background:var(--primary); color:#fff; }
+  .btn:hover { background:var(--primary-dark); }
+  .btn.gray { background:#94a3b8; } .btn.gray:hover { background:#64748b; }
+  .btn.red { background:var(--danger); } .btn.green { background:var(--ok); } .btn.warn { background:var(--warn); }
+  .btn.sm { padding:4px 10px; font-size:12px; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { padding:9px 12px; text-align:left; border-bottom:1px solid var(--border); font-size:13px; }
+  th { color:var(--muted); font-weight:600; background:#f8fafc; }
+  /* 中文单元格不逐字折行；超长备注省略，表格整体可横向滚动 */
+  th, td { white-space:nowrap; }
+  td { max-width:240px; overflow:hidden; text-overflow:ellipsis; }
+  .table-wrap { overflow-x:auto; }
+  tr:hover td { background:#f8fafc; }
+  .pager { display:flex; gap:8px; margin-top:12px; align-items:center; justify-content:flex-end; color:var(--muted); font-size:13px; }
+  .tag { padding:2px 10px; border-radius:999px; font-size:12px; white-space:nowrap; }
+  .tag.on { background:#dcfce7; color:#15803d; } .tag.off { background:#fee2e2; color:#b91c1c; }
+  .tag.CRITICAL { background:#fee2e2; color:#b91c1c; } .tag.WARNING { background:#ffedd5; color:#c2410c; }
+  .tag.NOTICE { background:#dbeafe; color:#1d4ed8; }
+  .tag.IN { background:#dcfce7; color:#15803d; } .tag.OUT { background:#dbeafe; color:#1d4ed8; }
+  .tag.CHECK_GAIN { background:#ede9fe; color:#6d28d9; } .tag.CHECK_LOSS { background:#fee2e2; color:#b91c1c; }
+  .tag.CHECK { background:#ede9fe; color:#6d28d9; }
+  .tag.DRAFT { background:#fef9c3; color:#a16207; } .tag.SUBMITTED { background:#dcfce7; color:#15803d; }
+  .tag.COMPLETED { background:#dcfce7; color:#15803d; } .tag.PENDING { background:#ffedd5; color:#c2410c; }
+  .form-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:12px; }
+  .field label { display:block; font-size:12px; color:var(--muted); margin-bottom:4px; }
+  .field input, .field select { width:100%; }
+  .toast { position:fixed; top:18px; right:18px; padding:11px 18px; border-radius:8px; color:#fff; font-size:13px; display:none; z-index:200; }
+  .toast.ok { background:var(--ok); } .toast.err { background:var(--danger); }
+  .modal-mask { position:fixed; inset:0; background:rgba(15,23,42,.45); display:none; justify-content:center; align-items:center; z-index:120; }
+  .modal { background:#fff; border-radius:10px; padding:22px; width:760px; max-width:93vw; max-height:88vh; overflow:auto; }
+  .modal h3 { margin-bottom:14px; font-size:16px; }
+  .modal-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:16px; }
+  .empty { text-align:center; color:var(--muted); padding:26px 0; }
+  .low-stock { color:var(--danger); font-weight:600; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:14px; margin-bottom:18px; }
+  .stat { background:var(--card); border-radius:8px; padding:16px 18px; box-shadow:0 1px 3px rgba(0,0,0,.06); border-left:3px solid var(--primary); }
+  .stat .k { font-size:12px; color:var(--muted); }
+  .stat .v { font-size:24px; font-weight:700; margin-top:6px; }
+  .stat.warn { border-left-color:var(--warn); } .stat.danger { border-left-color:var(--danger); } .stat.ok { border-left-color:var(--ok); }
+  .trend-row { display:grid; grid-template-columns:92px 1fr; gap:10px; align-items:center; margin-bottom:8px; font-size:12px; color:var(--muted); }
+  .bars { display:flex; flex-direction:column; gap:4px; }
+  .bar { height:9px; border-radius:4px; min-width:2px; }
+  .bar.in { background:#16a34a; } .bar.out { background:#2563eb; }
+  .legend { display:flex; gap:16px; font-size:12px; color:var(--muted); margin-bottom:10px; }
+  .legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; }
+  .two-col { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+  @media (max-width:960px) { .two-col { grid-template-columns:1fr; } }
+  .hint { font-size:12px; color:var(--muted); }
+</style>
+</head>
+<body><header>
+  <h1>智慧仓储管理系统</h1>
+  <div class="right">
+    <span class="who"><b id="whoName">-</b> <span class="role" id="whoRole">-</span></span>
+    <button class="logout" onclick="doLogout()">退出登录</button>
+  </div>
+</header>
+
+<nav id="nav">
+  <button class="active" data-panel="dashboard">运营看板</button>
+  <button data-panel="product">商品档案</button>
+  <button data-panel="inventory">库存</button>
+  <button data-panel="stock">出入库</button>
+  <button data-panel="stocktake">盘点</button>
+  <button data-panel="alert">预警与补货</button>
+  <button data-panel="movement">库存流水</button>
+  <button data-panel="user" id="navUser" style="display:none">用户管理</button>
+</nav>
+
+<main>
+  <section class="panel active" id="panel-dashboard">
+    <div class="stats" id="stats"></div>
+    <div class="two-col">
+      <div class="card">
+        <h2>近 7 日出入库数量</h2>
+        <div class="legend"><span><i style="background:#16a34a"></i>入库</span><span><i style="background:#2563eb"></i>出库</span></div>
+        <div id="trend"></div>
+      </div>
+      <div class="card">
+        <h2>低库存商品 <span class="sub" id="lowStockSub"></span></h2>
+        <table>
+          <thead><tr><th>SKU</th><th>商品</th><th>可用</th><th>安全库存</th></tr></thead>
+          <tbody id="lowStockBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-product">
+    <div class="card">
+      <h2>商品档案</h2>
+      <div class="toolbar">
+        <input id="productKeyword" placeholder="搜索名称 / SKU / 条形码" style="width:240px"
+               onkeydown="if(event.key==='Enter')loadProducts(1)">
+        <button class="btn" onclick="loadProducts(1)">搜索</button>
+        <button class="btn green" onclick="openProductModal()" data-write>新增商品</button>
+      </div>
+      <table>
+        <thead><tr>
+          <th>ID</th><th>SKU</th><th>名称</th><th>单位</th><th>单重(kg)</th>
+          <th>最低库存</th><th>最高库存</th><th>条形码</th><th>状态</th><th>操作</th>
+        </tr></thead>
+        <tbody id="productBody"></tbody>
+      </table>
+      <div class="pager">
+        <button class="btn gray sm" onclick="loadProducts(productPage-1)">上一页</button>
+        <span id="productPagerInfo"></span>
+        <button class="btn gray sm" onclick="loadProducts(productPage+1)">下一页</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-inventory">
+    <div class="card">
+      <h2>库存锁定 / 释放 <span class="sub">可用库存 = 实际库存 - 锁定库存</span></h2>
+      <div class="toolbar">
+        <input id="lockSku" placeholder="SKU 编码，如 SKU0001" style="width:200px">
+        <input id="lockQty" type="number" min="1" value="1" style="width:100px">
+        <button class="btn" onclick="doLock()" data-write>锁定库存</button>
+        <button class="btn gray" onclick="doUnlock()" data-write>释放库存</button>
+        <button class="btn green" onclick="loadInventory()">刷新</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>库存明细</h2>
+      <table>
+        <thead><tr><th>SKU</th><th>商品名称</th><th>货架</th><th>实际</th><th>锁定</th><th>可用</th><th>安全库存</th><th>最后盘点</th></tr></thead>
+        <tbody id="inventoryBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-stock">
+    <div class="card" data-write-block>
+      <h2>创建出入库单</h2>
+      <div class="form-grid">
+        <div class="field"><label>类型</label>
+          <select id="orderType"><option value="IN">入库</option><option value="OUT">出库</option></select></div>
+        <div class="field"><label>SKU 编码</label><input id="orderSku" placeholder="SKU0001"></div>
+        <div class="field"><label>数量</label><input id="orderQty" type="number" min="1" value="1"></div>
+        <div class="field"><label>备注</label><input id="orderRemark" placeholder="选填"></div>
+      </div>
+      <div class="toolbar" style="margin-top:14px">
+        <button class="btn green" onclick="submitOrder('IN')">提交入库</button>
+        <button class="btn" onclick="submitOrder('OUT')">提交出库</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>出入库单据</h2>
+      <div class="toolbar">
+        <select id="orderFilter" onchange="loadOrders(1)">
+          <option value="">全部类型</option><option value="IN">仅入库</option><option value="OUT">仅出库</option>
+        </select>
+      </div>
+      <table>
+        <thead><tr><th>单据编号</th><th>类型</th><th>SKU</th><th>数量</th><th>状态</th><th>操作人</th><th>备注</th><th>时间</th></tr></thead>
+        <tbody id="orderBody"></tbody>
+      </table>
+      <div class="pager">
+        <button class="btn gray sm" onclick="loadOrders(orderPage-1)">上一页</button>
+        <span id="orderPagerInfo"></span>
+        <button class="btn gray sm" onclick="loadOrders(orderPage+1)">下一页</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-stocktake">
+    <div class="card">
+      <h2>盘点单</h2>
+      <div class="toolbar">
+        <button class="btn green" onclick="createStocktake()" data-write>新建盘点单</button>
+        <select id="takeFilter" onchange="loadStocktakes(1)">
+          <option value="">全部状态</option><option value="DRAFT">草稿</option><option value="SUBMITTED">已提交</option>
+        </select>
+        <span class="hint">提交后按“实盘 - 账面”的差异调整库存并写入流水，提交后不可修改</span>
+      </div>
+      <table>
+        <thead><tr><th>盘点单号</th><th>状态</th><th>盘点人</th><th>创建时间</th><th>提交时间</th><th>操作</th></tr></thead>
+        <tbody id="takeBody"></tbody>
+      </table>
+      <div class="pager">
+        <button class="btn gray sm" onclick="loadStocktakes(takePage-1)">上一页</button>
+        <span id="takePagerInfo"></span>
+        <button class="btn gray sm" onclick="loadStocktakes(takePage+1)">下一页</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-alert">
+    <div class="two-col">
+      <div class="card">
+        <h2>未处理低库存预警</h2>
+        <div class="toolbar">
+          <button class="btn" onclick="scanAlerts()" data-write>立即扫描</button>
+          <button class="btn gray" onclick="loadAlerts()">刷新</button>
+          <span class="hint">定时任务每 30 分钟扫描一次</span>
+        </div>
+        <table>
+          <thead><tr><th>SKU</th><th>级别</th><th>可用库存</th><th>阈值</th><th>时间</th><th>操作</th></tr></thead>
+          <tbody id="alertBody"></tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h2>补货建议 <span class="sub">补到最高库存</span></h2>
+        <div class="toolbar">
+          <button class="btn gray" onclick="loadSuggestions()">重新计算</button>
+          <span class="hint">建议量 = 最高库存 - 可用库存</span>
+        </div>
+        <table>
+          <thead><tr><th>SKU</th><th>商品</th><th>可用</th><th>安全库存</th><th>建议补货</th><th>操作</th></tr></thead>
+          <tbody id="suggestBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-movement">
+    <div class="card">
+      <h2>库存流水 <span class="sub">每一次库存变化的完整记录</span></h2>
+      <div class="toolbar">
+        <input id="moveSku" placeholder="按 SKU 过滤" style="width:180px">
+        <select id="moveType">
+          <option value="">全部类型</option><option value="IN">入库</option><option value="OUT">出库</option>
+          <option value="CHECK_GAIN">盘盈</option><option value="CHECK_LOSS">盘亏</option>
+        </select>
+        <button class="btn" onclick="loadMovements(1)">查询</button>
+      </div>
+      <table>
+        <thead><tr><th>时间</th><th>SKU</th><th>类型</th><th>关联单号</th><th>变化</th><th>变化前</th><th>变化后</th><th>操作人</th><th>备注</th></tr></thead>
+        <tbody id="moveBody"></tbody>
+      </table>
+      <div class="pager">
+        <button class="btn gray sm" onclick="loadMovements(movePage-1)">上一页</button>
+        <span id="movePagerInfo"></span>
+        <button class="btn gray sm" onclick="loadMovements(movePage+1)">下一页</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-user">
+    <div class="card">
+      <h2>用户管理 <span class="sub">仅系统管理员可见</span></h2>
+      <div class="toolbar">
+        <input id="newUsername" placeholder="用户名（3-20位字母数字下划线）" style="width:240px">
+        <input id="newDisplayName" placeholder="显示名" style="width:140px">
+        <input id="newPassword" placeholder="初始密码（至少6位）" style="width:170px">
+        <select id="newRole"><option value="OPERATOR">仓管员</option><option value="VIEWER">查询员</option><option value="ADMIN">管理员</option></select>
+        <button class="btn green" onclick="createUser()">新增用户</button>
+      </div>
+      <table>
+        <thead><tr><th>ID</th><th>用户名</th><th>显示名</th><th>角色</th><th>状态</th><th>创建时间</th><th>操作</th></tr></thead>
+        <tbody id="userBody"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<div class="modal-mask" id="productModal">
+  <div class="modal">
+    <h3 id="productModalTitle">新增商品</h3>
+    <div class="form-grid">
+      <div class="field"><label>SKU 编码 *</label><input id="f_skuCode"></div>
+      <div class="field"><label>商品名称 *</label><input id="f_productName"></div>
+      <div class="field"><label>计量单位</label><input id="f_unit" value="件"></div>
+      <div class="field"><label>单重(kg)</label><input id="f_weight" type="number" step="0.001" value="0"></div>
+      <div class="field"><label>体积(m³)</label><input id="f_volume" type="number" step="0.001" value="0"></div>
+      <div class="field"><label>最低库存阈值</label><input id="f_minStock" type="number" value="0"></div>
+      <div class="field"><label>最高库存阈值</label><input id="f_maxStock" type="number" value="0"></div>
+      <div class="field"><label>条形码</label><input id="f_barcode"></div>
+      <div class="field"><label>状态</label>
+        <select id="f_status"><option value="1">上架</option><option value="0">下架</option></select></div>
+      <div class="field" style="grid-column:1/-1"><label>商品描述</label><input id="f_description"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn gray" onclick="closeModal('productModal')">取消</button>
+      <button class="btn" onclick="saveProduct()">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="takeModal">
+  <div class="modal">
+    <h3 id="takeModalTitle">盘点详情</h3>
+    <div class="hint" id="takeMeta" style="margin-bottom:12px"></div>
+    <table>
+      <thead><tr><th>SKU</th><th>商品</th><th>账面</th><th>实盘</th><th>差异</th></tr></thead>
+      <tbody id="takeItemBody"></tbody>
+    </table>
+    <div class="modal-actions">
+      <button class="btn gray" onclick="closeModal('takeModal')">关闭</button>
+      <button class="btn green" id="takeSubmitBtn" onclick="submitStocktake()" data-write>提交盘点</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div><script>
+const API = (() => {
+  const p = window.location.pathname.replace(/\/[^/]*$/, '');
+  return (p === '' || p === '/') ? '/api' : p + '/api';
+})();
+
+let ME = null;
+let productPage = 1, orderPage = 1, takePage = 1, movePage = 1;
+let editingProductId = null;
+let currentTakeNo = null;
+
+const ROLE_LABEL = { ADMIN: '系统管理员', OPERATOR: '仓管员', VIEWER: '查询员' };
+const BIZ_LABEL = { IN: '入库', OUT: '出库', CHECK: '盘点调整', CHECK_GAIN: '盘盈', CHECK_LOSS: '盘亏' };
+const ORDER_STATUS = { COMPLETED: '已完成', PENDING: '待处理', CANCELED: '已取消', DRAFT: '草稿', SUBMITTED: '已提交' };
+const ALERT_LEVEL = { NOTICE: '提示', WARNING: '警告', CRITICAL: '严重' };
+
+async function api(path, options) {
+  const res = await fetch(API + path, options);
+  if (res.status === 401) { location.href = 'login.html'; throw new Error('未登录'); }
+  let json = null;
+  try { json = await res.json(); } catch (e) { throw new Error('服务返回异常'); }
+  if (json.code !== 200) {
+    if (json.code === 401) { location.href = 'login.html'; }
+    throw new Error(json.message || ('请求失败(' + json.code + ')'));
+  }
+  return json.data;
+}
+
+function toast(msg, ok = true) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast ' + (ok ? 'ok' : 'err');
+  t.style.display = 'block';
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.style.display = 'none', 2800);
+}
+
+function fmtTime(s) { return s ? String(s).replace('T', ' ').substring(0, 19) : '-'; }
+function esc(s) {
+  if (s == null) return '';
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+(async function init() {
+  try {
+    ME = await api('/auth/me');
+  } catch (e) { return; }
+  document.getElementById('whoName').textContent = ME.displayName || ME.username;
+  document.getElementById('whoRole').textContent = ROLE_LABEL[ME.role] || ME.role;
+  const canWrite = ME.role === 'ADMIN' || ME.role === 'OPERATOR';
+  if (!canWrite) document.querySelectorAll('[data-write]').forEach(el => el.style.display = 'none');
+  if (!canWrite) document.querySelectorAll('[data-write-block]').forEach(el => el.style.display = 'none');
+  if (ME.role === 'ADMIN') document.getElementById('navUser').style.display = '';
+  loadDashboard();
+})();
+
+document.querySelectorAll('nav button').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('panel-' + btn.dataset.panel).classList.add('active');
+    const p = btn.dataset.panel;
+    if (p === 'dashboard') loadDashboard();
+    if (p === 'product') loadProducts(1);
+    if (p === 'inventory') loadInventory();
+    if (p === 'stock') loadOrders(1);
+    if (p === 'stocktake') loadStocktakes(1);
+    if (p === 'alert') { loadAlerts(); loadSuggestions(); }
+    if (p === 'movement') loadMovements(1);
+    if (p === 'user') loadUsers();
+  };
+});
+
+async function doLogout() {
+  try { await api('/auth/logout', { method: 'POST' }); } catch (e) { }
+  location.href = 'login.html';
+}
+
+async function loadDashboard() {
+  try {
+    const d = await api('/dashboard/overview');
+    document.getElementById('stats').innerHTML = `
+      <div class="stat"><div class="k">商品数</div><div class="v">${d.productCount}</div></div>
+      <div class="stat ok"><div class="k">库存总量</div><div class="v">${d.inventoryQty}</div></div>
+      <div class="stat"><div class="k">可用库存</div><div class="v">${d.availableQty}</div></div>
+      <div class="stat warn"><div class="k">低库存商品</div><div class="v">${d.lowStockCount}</div></div>
+      <div class="stat danger"><div class="k">未处理预警</div><div class="v">${d.unhandledAlertCount}</div></div>
+      <div class="stat"><div class="k">今日入库 / 出库</div><div class="v" style="font-size:19px">${d.todayInbound} / ${d.todayOutbound}</div></div>`;
+
+    const max = Math.max(1, ...d.trend.map(t => Math.max(t.inbound, t.outbound)));
+    document.getElementById('trend').innerHTML = d.trend.map(t => `
+      <div class="trend-row">
+        <span>${t.day.substring(5)}</span>
+        <div class="bars">
+          <div class="bar in" style="width:${Math.max(2, t.inbound / max * 100)}%"></div>
+          <div class="bar out" style="width:${Math.max(2, t.outbound / max * 100)}%"></div>
+        </div>
+        <span style="grid-column:1/-1;margin-top:-4px">入 ${t.inbound} / 出 ${t.outbound}</span>
+      </div>`).join('');
+
+    document.getElementById('lowStockSub').textContent = '共 ' + d.lowStocks.length + ' 项';
+    document.getElementById('lowStockBody').innerHTML = d.lowStocks.length === 0
+      ? '<tr><td colspan="4" class="empty">库存均在安全线以上</td></tr>'
+      : d.lowStocks.map(r => `<tr><td>${esc(r.skuCode)}</td><td>${esc(r.productName)}</td>
+          <td class="low-stock">${r.available}</td><td>${r.minStock}</td></tr>`).join('');
+  } catch (e) { toast(e.message, false); }
+}
+
+async function loadProducts(page) {
+  if (page < 1) return;
+  const kw = document.getElementById('productKeyword').value.trim();
+  try {
+    const data = await api('/product/page?pageNum=' + page + '&pageSize=10' + (kw ? '&keyword=' + encodeURIComponent(kw) : ''));
+    productPage = data.current;
+    productCache = {};
+    data.records.forEach(item => productCache[item.id] = item);
+    const canWrite = ME && (ME.role === 'ADMIN' || ME.role === 'OPERATOR');
+    const isAdmin = ME && ME.role === 'ADMIN';
+    document.getElementById('productBody').innerHTML = data.records.length === 0
+      ? '<tr><td colspan="10" class="empty">暂无数据</td></tr>'
+      : data.records.map(p => `<tr>
+        <td>${p.id}</td><td>${esc(p.skuCode)}</td><td>${esc(p.productName)}</td><td>${esc(p.unit)}</td>
+        <td>${p.weight}</td><td>${p.minStock}</td><td>${p.maxStock}</td><td>${esc(p.barcode)}</td>
+        <td><span class="tag ${p.status === 1 ? 'on' : 'off'}">${p.status === 1 ? '上架' : '下架'}</span></td>
+        <td>${canWrite ? '<button class="btn sm" onclick="openProductModal(' + p.id + ')">编辑</button>' : ''}
+            ${isAdmin ? '<button class="btn red sm" onclick="deleteProduct(' + p.id + ')">删除</button>' : ''}
+            ${canWrite || isAdmin ? '' : '<span class="hint">只读</span>'}</td>
+      </tr>`).join('');
+    document.getElementById('productPagerInfo').textContent = '第 ' + data.current + ' / ' + (data.pages || 1) + ' 页，共 ' + data.total + ' 条';
+  } catch (e) { toast(e.message, false); }
+}
+
+let productCache = {};
+async function openProductModal(id) {
+  let p = null;
+  if (id) {
+    p = productCache[id];
+    if (!p) { toast('商品信息已过期，请刷新列表', false); return; }
+  }
+  editingProductId = p ? p.id : null;
+  document.getElementById('productModalTitle').textContent = p ? '编辑商品 #' + p.id : '新增商品';
+  const set = (elId, v) => document.getElementById(elId).value = v == null ? '' : v;
+  set('f_skuCode', p ? p.skuCode : ''); set('f_productName', p ? p.productName : '');
+  set('f_unit', p && p.unit ? p.unit : '件');
+  set('f_weight', p ? p.weight : 0); set('f_volume', p ? p.volume : 0);
+  set('f_minStock', p ? p.minStock : 0); set('f_maxStock', p ? p.maxStock : 0);
+  set('f_barcode', p ? p.barcode : ''); set('f_status', p ? p.status : 1);
+  set('f_description', p ? p.description : '');
+  document.getElementById('f_skuCode').disabled = !!p;
+  document.getElementById('productModal').style.display = 'flex';
+}
+
+async function saveProduct() {
+  const val = id => document.getElementById(id).value;
+  if (!val('f_skuCode').trim() || !val('f_productName').trim()) { toast('SKU 编码和商品名称必填', false); return; }
+  const payload = {
+    skuCode: val('f_skuCode').trim(), productName: val('f_productName').trim(),
+    unit: val('f_unit') || '件', weight: parseFloat(val('f_weight')) || 0,
+    volume: parseFloat(val('f_volume')) || 0, minStock: parseInt(val('f_minStock')) || 0,
+    maxStock: parseInt(val('f_maxStock')) || 0, barcode: val('f_barcode').trim(),
+    description: val('f_description').trim(), status: parseInt(val('f_status'))
+  };
+  try {
+    if (editingProductId) {
+      await api('/product/' + editingProductId, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      toast('修改成功');
+    } else {
+      await api('/product', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      toast('新增成功');
+    }
+    closeModal('productModal');
+    loadProducts(productPage);
+  } catch (e) { toast(e.message, false); }
+}
+
+async function deleteProduct(id) {
+  if (!confirm('确认删除该商品？（逻辑删除，库存记录保留）')) return;
+  try { await api('/product/' + id, { method: 'DELETE' }); toast('已删除'); loadProducts(productPage); }
+  catch (e) { toast(e.message, false); }
+}
+
+async function loadInventory() {
+  const body = document.getElementById('inventoryBody');
+  body.innerHTML = '<tr><td colspan="8" class="empty">加载中…</td></tr>';
+  try {
+    const list = await api('/inventory/list');
+    body.innerHTML = list.length === 0
+      ? '<tr><td colspan="8" class="empty">暂无库存记录</td></tr>'
+      : list.map(r => {
+          const low = r.minStock > 0 && r.available < r.minStock;
+          return `<tr><td>${esc(r.skuCode)}</td><td>${esc(r.productName)}</td><td>${esc(r.shelfCode) || '-'}</td>
+            <td>${r.quantity}</td><td>${r.lockedQuantity}</td>
+            <td class="${low ? 'low-stock' : ''}">${r.available}${low ? '（低于 ' + r.minStock + '）' : ''}</td>
+            <td>${r.minStock}</td><td>${fmtTime(r.lastCheckTime)}</td></tr>`;
+        }).join('');
+  } catch (e) { body.innerHTML = '<tr><td colspan="8" class="empty">' + esc(e.message) + '</td></tr>'; }
+}
+
+async function doLock() { await lockUnlock('lock', '锁定'); }
+async function doUnlock() { await lockUnlock('unlock', '释放'); }
+async function lockUnlock(action, label) {
+  const sku = document.getElementById('lockSku').value.trim();
+  const qty = parseInt(document.getElementById('lockQty').value);
+  if (!sku || !(qty > 0)) { toast('请填写 SKU 和数量', false); return; }
+  try {
+    await api('/inventory/' + action + '?skuCode=' + encodeURIComponent(sku) + '&quantity=' + qty, { method: 'POST' });
+    toast(label + '成功');
+    loadInventory();
+  } catch (e) { toast(e.message, false); }
+}async function submitOrder(type) {
+  const sku = document.getElementById('orderSku').value.trim();
+  const qty = parseInt(document.getElementById('orderQty').value);
+  if (!sku || !(qty > 0)) { toast('请填写 SKU 和数量', false); return; }
+  try {
+    await api('/stock/' + (type === 'IN' ? 'inbound' : 'outbound'), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ skuCode: sku, quantity: qty, remark: document.getElementById('orderRemark').value.trim() })
+    });
+    toast((type === 'IN' ? '入库' : '出库') + '单创建成功');
+    document.getElementById('orderSku').value = '';
+    document.getElementById('orderRemark').value = '';
+    loadOrders(1);
+  } catch (e) { toast(e.message, false); }
+}
+
+async function loadOrders(page) {
+  if (page < 1) return;
+  const type = document.getElementById('orderFilter').value;
+  try {
+    const data = await api('/stock/page?pageNum=' + page + '&pageSize=10' + (type ? '&orderType=' + type : ''));
+    orderPage = data.current;
+    document.getElementById('orderBody').innerHTML = data.records.length === 0
+      ? '<tr><td colspan="8" class="empty">暂无单据</td></tr>'
+      : data.records.map(o => `<tr>
+        <td>${esc(o.orderNo)}</td>
+        <td><span class="tag ${o.orderType}">${BIZ_LABEL[o.orderType] || o.orderType}</span></td>
+        <td>${esc(o.skuCode)}</td><td>${o.quantity}</td>
+        <td><span class="tag ${o.status}">${ORDER_STATUS[o.status] || o.status}</span></td>
+        <td>${esc(o.operator)}</td><td>${esc(o.remark) || '-'}</td><td>${fmtTime(o.createTime)}</td>
+      </tr>`).join('');
+    document.getElementById('orderPagerInfo').textContent = '第 ' + data.current + ' / ' + (data.pages || 1) + ' 页，共 ' + data.total + ' 条';
+  } catch (e) { toast(e.message, false); }
+}
+
+async function createStocktake() {
+  if (!confirm('将按当前库存生成盘点单，是否继续？')) return;
+  try {
+    const order = await api('/stocktake', { method: 'POST' });
+    toast('盘点单已创建：' + order.takeNo);
+    loadStocktakes(1);
+    openStocktake(order.takeNo);
+  } catch (e) { toast(e.message, false); }
+}
+
+async function loadStocktakes(page) {
+  if (page < 1) return;
+  const status = document.getElementById('takeFilter').value;
+  try {
+    const data = await api('/stocktake/page?pageNum=' + page + '&pageSize=10' + (status ? '&status=' + status : ''));
+    takePage = data.current;
+    document.getElementById('takeBody').innerHTML = data.records.length === 0
+      ? '<tr><td colspan="6" class="empty">暂无盘点单</td></tr>'
+      : data.records.map(o => `<tr>
+        <td>${esc(o.takeNo)}</td>
+        <td><span class="tag ${o.status}">${o.status === 'DRAFT' ? '草稿' : '已提交'}</span></td>
+        <td>${esc(o.operator)}</td><td>${fmtTime(o.createTime)}</td><td>${fmtTime(o.submitTime)}</td>
+        <td><button class="btn sm" onclick="openStocktake('${esc(o.takeNo)}')">查看</button></td>
+      </tr>`).join('');
+    document.getElementById('takePagerInfo').textContent = '第 ' + data.current + ' / ' + (data.pages || 1) + ' 页，共 ' + data.total + ' 条';
+  } catch (e) { toast(e.message, false); }
+}
+
+async function openStocktake(takeNo) {
+  currentTakeNo = takeNo;
+  try {
+    const d = await api('/stocktake/' + encodeURIComponent(takeNo));
+    const order = d.order;
+    const editable = order.status === 'DRAFT' && ME && (ME.role === 'ADMIN' || ME.role === 'OPERATOR');
+    document.getElementById('takeModalTitle').textContent = '盘点详情 ' + order.takeNo;
+    document.getElementById('takeMeta').textContent =
+      '状态：' + (order.status === 'DRAFT' ? '草稿（可录入实盘数）' : '已提交') +
+      ' ｜ 盘点人：' + order.operator + ' ｜ 差异明细：' + d.diffCount + ' 条';
+    document.getElementById('takeItemBody').innerHTML = d.items.map(it => `<tr>
+      <td>${esc(it.skuCode)}</td><td>${esc(it.productName)}</td><td>${it.bookQty}</td>
+      <td>${editable
+          ? '<input type="number" min="0" value="' + it.actualQty + '" style="width:96px" onchange="saveTakeItem(' + it.id + ', this.value)">'
+          : it.actualQty}</td>
+      <td class="${it.diffQty > 0 ? 'low-stock' : ''}">${it.diffQty > 0 ? '+' + it.diffQty : it.diffQty}</td>
+    </tr>`).join('');
+    document.getElementById('takeSubmitBtn').style.display = editable ? '' : 'none';
+    document.getElementById('takeModal').style.display = 'flex';
+  } catch (e) { toast(e.message, false); }
+}
+
+async function saveTakeItem(itemId, value) {
+  try {
+    await api('/stocktake/' + encodeURIComponent(currentTakeNo) + '/item', {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ itemId: itemId, actualQty: parseInt(value) || 0 })
+    });
+    toast('已保存实盘数');
+    openStocktake(currentTakeNo);
+  } catch (e) { toast(e.message, false); }
+}
+
+async function submitStocktake() {
+  if (!confirm('提交后将按差异调整库存且不可修改，确认提交？')) return;
+  try {
+    const d = await api('/stocktake/' + encodeURIComponent(currentTakeNo) + '/submit', { method: 'POST' });
+    toast('提交成功，差异 ' + d.diffCount + ' 条已调整');
+    closeModal('takeModal');
+    loadStocktakes(takePage);
+    loadDashboard();
+  } catch (e) { toast(e.message, false); }
+}
+
+async function loadAlerts() {
+  const body = document.getElementById('alertBody');
+  try {
+    const list = await api('/alert/unhandled');
+    const canWrite = ME && (ME.role === 'ADMIN' || ME.role === 'OPERATOR');
+    body.innerHTML = list.length === 0
+      ? '<tr><td colspan="6" class="empty">暂无未处理预警</td></tr>'
+      : list.map(a => `<tr><td>${esc(a.skuCode)}</td>
+          <td><span class="tag ${a.alertLevel}">${ALERT_LEVEL[a.alertLevel] || a.alertLevel}</span></td>
+          <td class="low-stock">${a.currentStock}</td><td>${a.threshold}</td><td>${fmtTime(a.createTime)}</td>
+          <td>${canWrite ? '<button class="btn sm gray" onclick="handleAlert(' + a.id + ')">标记处理</button>' : '-'}</td>
+        </tr>`).join('');
+  } catch (e) { body.innerHTML = '<tr><td colspan="6" class="empty">' + esc(e.message) + '</td></tr>'; }
+}
+
+async function scanAlerts() {
+  try {
+    const list = await api('/alert/scan', { method: 'POST' });
+    toast(list.length > 0 ? '扫描完成，新增 ' + list.length + ' 条预警' : '扫描完成，库存均正常或已有待处理预警');
+    loadAlerts();
+    loadDashboard();
+  } catch (e) { toast(e.message, false); }
+}
+
+async function handleAlert(id) {
+  try { await api('/alert/' + id + '/handle', { method: 'PUT' }); toast('已标记处理'); loadAlerts(); loadDashboard(); }
+  catch (e) { toast(e.message, false); }
+}
+
+async function loadSuggestions() {
+  const body = document.getElementById('suggestBody');
+  try {
+    const list = await api('/replenish/suggestions');
+    const canWrite = ME && (ME.role === 'ADMIN' || ME.role === 'OPERATOR');
+    body.innerHTML = list.length === 0
+      ? '<tr><td colspan="6" class="empty">暂无补货建议</td></tr>'
+      : list.map(s => `<tr><td>${esc(s.skuCode)}</td><td>${esc(s.productName)}</td>
+          <td class="low-stock">${s.available}</td><td>${s.minStock}</td>
+          <td><b>${s.suggestQty}</b></td>
+          <td>${canWrite ? '<button class="btn sm green" onclick="doReplenish(\'' + esc(s.skuCode) + '\', ' + s.suggestQty + ')">一键入库</button>' : '-'}</td>
+        </tr>`).join('');
+  } catch (e) { body.innerHTML = '<tr><td colspan="6" class="empty">' + esc(e.message) + '</td></tr>'; }
+}
+
+async function doReplenish(skuCode, qty) {
+  if (!confirm('按建议为 ' + skuCode + ' 入库 ' + qty + ' 件？')) return;
+  try {
+    await api('/replenish/inbound?skuCode=' + encodeURIComponent(skuCode) + '&quantity=' + qty, { method: 'POST' });
+    toast('补货入库成功');
+    loadSuggestions();
+    loadDashboard();
+  } catch (e) { toast(e.message, false); }
+}
+
+async function loadMovements(page) {
+  if (page < 1) return;
+  const sku = document.getElementById('moveSku').value.trim();
+  const type = document.getElementById('moveType').value;
+  let qs = '?pageNum=' + page + '&pageSize=12';
+  if (sku) qs += '&skuCode=' + encodeURIComponent(sku);
+  if (type) qs += '&bizType=' + type;
+  try {
+    const data = await api('/movement/page' + qs);
+    movePage = data.current;
+    document.getElementById('moveBody').innerHTML = data.records.length === 0
+      ? '<tr><td colspan="9" class="empty">暂无流水</td></tr>'
+      : data.records.map(m => `<tr>
+        <td>${fmtTime(m.createTime)}</td><td>${esc(m.skuCode)}</td>
+        <td><span class="tag ${m.bizType}">${BIZ_LABEL[m.bizType] || m.bizType}</span></td>
+        <td>${esc(m.bizNo)}</td>
+        <td class="${m.changeQty < 0 ? 'low-stock' : ''}">${m.changeQty > 0 ? '+' + m.changeQty : m.changeQty}</td>
+        <td>${m.beforeQty}</td><td>${m.afterQty}</td><td>${esc(m.operator)}</td><td>${esc(m.remark) || '-'}</td>
+      </tr>`).join('');
+    document.getElementById('movePagerInfo').textContent = '第 ' + data.current + ' / ' + (data.pages || 1) + ' 页，共 ' + data.total + ' 条';
+  } catch (e) { toast(e.message, false); }
+}
+
+async function loadUsers() {
+  try {
+    const list = await api('/user/list');
+    document.getElementById('userBody').innerHTML = list.map(u => `<tr>
+      <td>${u.id}</td><td>${esc(u.username)}</td><td>${esc(u.displayName)}</td>
+      <td>${ROLE_LABEL[u.role] || u.role}</td>
+      <td><span class="tag ${u.status === 1 ? 'on' : 'off'}">${u.status === 1 ? '正常' : '停用'}</span></td>
+      <td>${fmtTime(u.createTime)}</td>
+      <td>
+        <button class="btn sm gray" onclick="toggleUser(${u.id}, ${u.status === 1 ? 0 : 1})">${u.status === 1 ? '停用' : '启用'}</button>
+        <button class="btn sm" onclick="resetPwd(${u.id})">重置密码</button>
+      </td></tr>`).join('');
+  } catch (e) { toast(e.message, false); }
+}
+
+async function createUser() {
+  const username = document.getElementById('newUsername').value.trim();
+  const displayName = document.getElementById('newDisplayName').value.trim();
+  const password = document.getElementById('newPassword').value;
+  const role = document.getElementById('newRole').value;
+  if (!username || !displayName || password.length < 6) { toast('请填写用户名、显示名，密码至少 6 位', false); return; }
+  try {
+    await api('/user', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: username, displayName: displayName, password: password, role: role }) });
+    toast('用户已创建');
+    document.getElementById('newUsername').value = '';
+    document.getElementById('newDisplayName').value = '';
+    document.getElementById('newPassword').value = '';
+    loadUsers();
+  } catch (e) { toast(e.message, false); }
+}
+
+async function toggleUser(id, status) {
+  try { await api('/user/' + id + '/status?status=' + status, { method: 'PUT' }); toast('已更新状态'); loadUsers(); }
+  catch (e) { toast(e.message, false); }
+}
+
+async function resetPwd(id) {
+  const pwd = prompt('输入新密码（至少 6 位）');
+  if (!pwd) return;
+  try { await api('/user/' + id + '/password?password=' + encodeURIComponent(pwd), { method: 'PUT' }); toast('密码已重置'); }
+  catch (e) { toast(e.message, false); }
+}
+</script>
+</body>
+</html>
