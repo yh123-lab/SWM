@@ -1,4 +1,4 @@
-# 智慧仓储管理系统（smart-warehouse）
+# 智慧仓储管理系统（SWM）
 
 > Java EE 及高级开发 · 课程设计（期末实训）
 
@@ -9,7 +9,8 @@
 | 姓名 / 学号 | 张胜雄 / 24110741019 |
 | 班级 | 24 软工 1 班 |
 | 版本 | v1.0（答辩版本） |
-| 仓库命名说明 | 方案要求仓库名为 `javaee-cd-2025-学号-姓名`，本仓库沿用 `smart-warehouse`，如需归档请按规范重命名 |
+| 仓库地址 | `https://github.com/yh123-lab/SWM` |
+| 命名说明 | `SWM` = Smart Warehouse Management；部署上下文仍为 `smart-warehouse`（WAR 名不变，历史截图与验证记录继续有效） |
 
 ## 1. 项目简介
 
