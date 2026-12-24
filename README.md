@@ -8,8 +8,8 @@
 | 姓名 / 学号 | 张胜雄 / 24110741019 |
 | 班级 | 24 软工 1 班 |
 | 版本 | v1.0（答辩版本） |
-| 仓库地址 | `https://github.com/yh123-lab/SWM` |
-| 命名说明 | `SWM` = Smart Warehouse Management；部署上下文仍为 `smart-warehouse`（WAR 名不变，历史截图与验证记录继续有效） |
+| 仓库地址 | `https://github.com/yh123-lab/javaee-cd-2026-24110741019-zhangshengxiong` |
+| 命名说明 | 仓库名按课程规范 `javaee-cd-年份-学号-姓名拼音` 命名；项目简称 SWM（Smart Warehouse Management），部署上下文仍为 `smart-warehouse`（WAR 名不变，历史截图与验证记录继续有效） |
 
 ## 1. 项目简介
 
