@@ -149,7 +149,7 @@ smart-warehouse/
 
 | 指标 | 当前状态 |
 | --- | --- |
-| 提交总数 | 46 次（`v1.0` 答辩版本；后续迭代继续累加） |
+| 提交总数 | 48 次（`v1.0` 答辩版本；后续迭代继续累加） |
 | 功能分支 | 7 个：`feature/product-inventory`、`feature/stock-movement`、`feature/stocktake`、`feature/replenish-alert`、`feature/dashboard`、`feature/auth-user`、`feature/web-console` |
 | 合并记录 | 7 个 `--no-ff` 合并节点（每个功能分支一条，保留分支线） |
 | 里程碑标签 | `v0.1`（需求冻结）、`v0.2`（架构评审）、`v0.5`（中期）、`v1.0`（答辩） |
