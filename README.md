@@ -149,13 +149,13 @@ smart-warehouse/
 
 | 指标 | 当前状态 |
 | --- | --- |
-| 提交总数 | 40 次（答辩论版本；后续迭代继续累加） |
+| 提交总数 | 46 次（`v1.0` 答辩版本；后续迭代继续累加） |
 | 功能分支 | 7 个：`feature/product-inventory`、`feature/stock-movement`、`feature/stocktake`、`feature/replenish-alert`、`feature/dashboard`、`feature/auth-user`、`feature/web-console` |
 | 合并记录 | 7 个 `--no-ff` 合并节点（每个功能分支一条，保留分支线） |
 | 里程碑标签 | `v0.1`（需求冻结）、`v0.2`（架构评审）、`v0.5`（中期）、`v1.0`（答辩） |
 | 单次提交规模 | 均 ≤ 15 个文件，按“一个功能点一次提交”拆分 |
 
-> 说明：本仓库当前是**本地历史**（尚未推送），分支合并用 `git merge --no-ff` 完成并保留分支线。若平台需要采集 Pull Request，可按“先推 `feature/*` → 在 GitHub 建 PR 合入 `dev` → 再推 `dev`/`main`”的顺序操作，代码内容不再变动。
+> 说明：分支合并用 `git merge --no-ff` 完成并保留分支线；`main`、`dev` 与 7 个 `feature/*` 均已推送到远端仓库，`feature/*` 的合并节点可在提交图中直接追溯。
 
 ## 6. 与早前版本的差异
 
@@ -190,8 +190,3 @@ smart-warehouse/
 2. 盘点为全量盘点，暂不支持按货架分批提交；
 3. 单据无审批流（出入库即时完成）；
 4. 未做批次/效期、先进先出成本核算。
-
-## 9. 待补事项（答辩前）
-
-1. 关键文档（需求规格、概要设计、测试报告）在答辩前至少再迭代两轮，把评审意见与修改痕迹写入提交信息；
-2. 后续新增功能走「`feature/*` → Pull Request → 合 `dev`」，补齐平台可采集的 PR 记录。
