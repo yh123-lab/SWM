@@ -74,6 +74,8 @@ $CATALINA_HOME/bin/startup.sh        # Windows: startup.bat
 
 访问：<http://localhost:8080/smart-warehouse/login.html>
 
+> 完整的建库校验、冒烟验证清单、6 类常见报错与安全自查见 [`DEPLOY.md`](DEPLOY.md)。
+
 ### 3.5 演示账号
 
 | 账号 | 口令 | 角色 | 可做什么 |
@@ -90,6 +92,7 @@ $CATALINA_HOME/bin/startup.sh        # Windows: startup.bat
 smart-warehouse/
 ├── README.md                      # 本文件：题目、技术栈、运行步骤、目录、AI 声明
 ├── AI_LOG.md                      # AI 协作记录（L2 声明，逐条可追溯）
+├── DEPLOY.md                      # 部署说明：环境版本、建库、打包、冒烟清单、常见问题、安全自查
 ├── .env.example                   # 环境变量模板（真实 .env 不入库）
 ├── .gitignore
 ├── pom.xml
@@ -101,6 +104,8 @@ smart-warehouse/
 │   └── gen_demo_data.py           # 生成 demo-data.sql（保证库存与流水对平）
 ├── docs/
 │   ├── 需求/需求规格说明书.md      # 角色、用例、业务规则、非功能、验收标准
+│   ├── 工程总结报告.md             # 项目目标、需求取舍、关键决策、测试结论、不足与改进
+│   ├── 答辩/演示脚本.md            # 6 分钟演示步骤与 AI 使用说明
 │   ├── 设计/
 │   │   ├── 概要设计.md            # 分层图、模块图、部署图、关键流程
 │   │   ├── 详细设计.md            # 类职责、核心算法、重构前后对照
