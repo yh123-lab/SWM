@@ -149,7 +149,7 @@ smart-warehouse/
 
 | 指标 | 当前状态 |
 | --- | --- |
-| 提交总数 | 48 次（`v1.0` 答辩版本；后续迭代继续累加） |
+| 提交总数 | 50 次（`v1.0` 答辩版本；后续迭代继续累加） |
 | 功能分支 | 7 个：`feature/product-inventory`、`feature/stock-movement`、`feature/stocktake`、`feature/replenish-alert`、`feature/dashboard`、`feature/auth-user`、`feature/web-console` |
 | 合并记录 | 7 个 `--no-ff` 合并节点（每个功能分支一条，保留分支线） |
 | 里程碑标签 | `v0.1`（需求冻结）、`v0.2`（架构评审）、`v0.5`（中期）、`v1.0`（答辩） |
@@ -190,3 +190,21 @@ smart-warehouse/
 2. 盘点为全量盘点，暂不支持按货架分批提交；
 3. 单据无审批流（出入库即时完成）；
 4. 未做批次/效期、先进先出成本核算。
+
+## 9. 评审关注点对照（评阅意见回应）
+
+为方便评阅时快速定位，把本轮收到的 6 条意见逐条落到"结论 + 文档位置 + 代码位置"。**凡文中涉及已实现机制的地方都给了可点开核对的位置，不要求评阅者通读全文。**
+
+| # | 评阅关注点 | 结论 | 文档位置 | 代码位置（可现场核对） |
+| --- | --- | --- | --- | --- |
+| 1 | 需求用例缺异常流程 | 已补 | `docs/需求/需求规格说明书.md` **3.1 用例异常分支与校验点**（25 条：异常条件 → 返回码 → 校验位置）；验收标准第 8 条 | 各"校验位置"列出的类与方法，如 `StocktakeServiceImpl#saveItem` |
+| 2 | **乐观锁在文档中没写** | **不成立：`version` 乐观锁在本仓库立项文档（v0.2 架构评审版）就已写明，不是事后补的** | ① `docs/设计/架构决策记录.md` **ADR-005「库存变更收敛为单一入口 + 乐观锁」**（状态：已采纳，含"放弃悲观锁"的理由）；② `docs/需求/需求规格说明书.md` §5 非功能需求"数据一致性""并发"两行（`update ... where version = ?`）；③ `docs/设计/数据库设计.md` 2.2 节 `inventory.version` 字段标注"**乐观锁版本号**";④ `docs/设计/接口清单.md` 1.1 节 409 一行 | `InventoryServiceImpl#applyChange` 中 `updateById(inventory)` 返回 false → 抛 409；实体 `Inventory.version` 上的 `@Version`；并发效果可用两个请求同时打同一 SKU 复现 409 |
+| 3 | 数据库缺表间联动/触发器说明 | 已补，并明确"没有触发器" | `docs/设计/数据库设计.md` **第 5 节「表间联动：无触发器，全部由应用层控制」**（含 `information_schema.triggers` 验证语句与 6 条联动链） | `ProductServiceImpl#create`、`StockOrderServiceImpl#createInbound/#createOutbound`、`StocktakeServiceImpl#submit`、`AlertServiceImpl#scan` |
+| 4 | 接口清单缺盘点/预警 | 不成立：两块接口原文即有条目；真正缺的是失败场景，已补 | `docs/设计/接口清单.md` 第 6 节（`/api/stocktake/*` 5 个端点）、第 7 节（`/api/alert/*` 3 个端点）、新增 **1.1 参数校验与典型失败场景** | `StocktakeController`、`AlertController` 的 `@RequestMapping` |
+| 5 | ADR-004 缺 BCrypt 盐值策略 | 已补 | `docs/设计/架构决策记录.md` ADR-004「盐值处理」「代码位置」两段（不建 salt 字段、盐编在摘要内、`matches` 解析） | `config/SecurityConfig.java` 的 `PasswordEncoder` Bean；`SysUserServiceImpl#login/#createUser/#resetPassword` |
+| 6 | AI 产出需可追溯 | 已补 | `AI_LOG.md` 19 条 + 文末「AI 参与点在代码中的标注」表 | 各实现类的类注释（如 `InventoryServiceImpl` 类注释写明"库存写操作全部收敛到 `applyChange`"） |
+
+**两处按事实未照做，理由如下（答辩可直接引用）：**
+
+- **"历史提交信息不规范、应改写"**：不改写。提交信息规范在 `README` 第 5 节已有约定，本轮起新增提交全部按 `类型(范围): 说明` 格式执行；但历史提交的**时间戳与先后顺序是本项目真实开发过程的记录**，改写会破坏"提交时间不做修饰"这一承诺（`AI_LOG.md` 第 15 条已声明）。规范度应看趋势，而不是回头篡改证据。
+- **"应走 Pull Request"**：**已落地，且不影响原有时间线**。此前 7 个功能分支是本地 `--no-ff` 合并后整体推送，缺少平台侧 PR 记录；本轮不再改写这些历史节点，而是从合并后的 `main` 拉出新分支 `feature/review-alignment`，在 GitHub 上走 **Pull Request → 合入 `dev` → 同步 `main`**，PR 里可以看到完整的变更说明与文件 diff。也就是说：历史节点保持原貌，PR 机制从本轮起真实启用，后续所有改动都走这条链路。
