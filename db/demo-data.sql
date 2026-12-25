@@ -59,13 +59,13 @@ INSERT INTO stocktake_item(take_no,sku_code,book_qty,actual_qty,diff_qty) VALUES
 INSERT INTO stocktake_item(take_no,sku_code,book_qty,actual_qty,diff_qty) VALUES('PD202612211830001','SKU0004',10,13,3);
 INSERT INTO stocktake_item(take_no,sku_code,book_qty,actual_qty,diff_qty) VALUES('PD202612211830001','SKU0005',420,420,0);
 INSERT INTO stocktake_item(take_no,sku_code,book_qty,actual_qty,diff_qty) VALUES('PD202612211830001','SKU0006',25,25,0);
--- 草稿盘点单：book_qty 与当前库存一致，两条预置差异（SKU0002 盘亏 -2、SKU0004 盘盈 +2）
+-- 草稿盘点单：book_qty 取本脚本末尾的库存终值（80/8/230/8/480/25），预置两条差异（SKU0002 盘亏 -2、SKU0004 盘盈 +2）
 -- 用途：答辩现场直接打开这张 DRAFT 单点提交，即可看到「差异自动调账 + 写 CHECK 流水 + 状态变 SUBMITTED」
 INSERT INTO stocktake_order(take_no,warehouse_id,status,operator,remark,create_time) VALUES('PD202612221015001','1','DRAFT','仓管员','月度全盘（进行中，含预置差异）','2026-12-22 10:15:00');
-INSERT INTO stocktake_item(take_no,sku_code,book_qty,actual_qty,diff_qty) VALUES('PD202612221015001','SKU0001',120,120,0);
+INSERT INTO stocktake_item(take_no,sku_code,book_qty,actual_qty,diff_qty) VALUES('PD202612221015001','SKU0001',80,80,0);
 INSERT INTO stocktake_item(take_no,sku_code,book_qty,actual_qty,diff_qty) VALUES('PD202612221015001','SKU0002',8,6,-2);
-INSERT INTO stocktake_item(take_no,sku_code,book_qty,actual_qty,diff_qty) VALUES('PD202612221015001','SKU0004',5,7,2);
-INSERT INTO stocktake_item(take_no,sku_code,book_qty,actual_qty,diff_qty) VALUES('PD202612221015001','SKU0006',0,0,0);
+INSERT INTO stocktake_item(take_no,sku_code,book_qty,actual_qty,diff_qty) VALUES('PD202612221015001','SKU0004',8,10,2);
+INSERT INTO stocktake_item(take_no,sku_code,book_qty,actual_qty,diff_qty) VALUES('PD202612221015001','SKU0006',25,25,0);
 UPDATE inventory SET quantity = 80 WHERE sku_code = 'SKU0001';
 UPDATE inventory SET quantity = 8 WHERE sku_code = 'SKU0002';
 UPDATE inventory SET quantity = 230 WHERE sku_code = 'SKU0003';
