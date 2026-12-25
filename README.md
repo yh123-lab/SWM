@@ -149,7 +149,7 @@ smart-warehouse/
 
 | 指标 | 当前状态 |
 | --- | --- |
-| 提交总数 | 50 次（`v1.0` 答辩版本；后续迭代继续累加） |
+| 提交总数 | 52 次（`v1.0` 答辩版本；后续迭代继续累加） |
 | 功能分支 | 7 个：`feature/product-inventory`、`feature/stock-movement`、`feature/stocktake`、`feature/replenish-alert`、`feature/dashboard`、`feature/auth-user`、`feature/web-console` |
 | 合并记录 | 7 个 `--no-ff` 合并节点（每个功能分支一条，保留分支线） |
 | 里程碑标签 | `v0.1`（需求冻结）、`v0.2`（架构评审）、`v0.5`（中期）、`v1.0`（答辩） |
@@ -202,9 +202,25 @@ smart-warehouse/
 | 3 | 数据库缺表间联动/触发器说明 | 已补，并明确"没有触发器" | `docs/设计/数据库设计.md` **第 5 节「表间联动：无触发器，全部由应用层控制」**（含 `information_schema.triggers` 验证语句与 6 条联动链） | `ProductServiceImpl#create`、`StockOrderServiceImpl#createInbound/#createOutbound`、`StocktakeServiceImpl#submit`、`AlertServiceImpl#scan` |
 | 4 | 接口清单缺盘点/预警 | 不成立：两块接口原文即有条目；真正缺的是失败场景，已补 | `docs/设计/接口清单.md` 第 6 节（`/api/stocktake/*` 5 个端点）、第 7 节（`/api/alert/*` 3 个端点）、新增 **1.1 参数校验与典型失败场景** | `StocktakeController`、`AlertController` 的 `@RequestMapping` |
 | 5 | ADR-004 缺 BCrypt 盐值策略 | 已补 | `docs/设计/架构决策记录.md` ADR-004「盐值处理」「代码位置」两段（不建 salt 字段、盐编在摘要内、`matches` 解析） | `config/SecurityConfig.java` 的 `PasswordEncoder` Bean；`SysUserServiceImpl#login/#createUser/#resetPassword` |
-| 6 | AI 产出需可追溯 | 已补 | `AI_LOG.md` 19 条 + 文末「AI 参与点在代码中的标注」表 | 各实现类的类注释（如 `InventoryServiceImpl` 类注释写明"库存写操作全部收敛到 `applyChange`"） |
+| 6 | AI 产出需可追溯 | 已补 | `AI_LOG.md` 20 条 + 文末「AI 参与点在代码中的标注」表 | 各实现类的类注释（如 `InventoryServiceImpl` 类注释写明"库存写操作全部收敛到 `applyChange`"） |
 
 **两处按事实未照做，理由如下（答辩可直接引用）：**
 
 - **"历史提交信息不规范、应改写"**：不改写。提交信息规范在 `README` 第 5 节已有约定，本轮起新增提交全部按 `类型(范围): 说明` 格式执行；但历史提交的**时间戳与先后顺序是本项目真实开发过程的记录**，改写会破坏"提交时间不做修饰"这一承诺（`AI_LOG.md` 第 15 条已声明）。规范度应看趋势，而不是回头篡改证据。
 - **"应走 Pull Request"**：**已落地，且不影响原有时间线**。此前 7 个功能分支是本地 `--no-ff` 合并后整体推送，缺少平台侧 PR 记录；本轮不再改写这些历史节点，而是从合并后的 `main` 拉出新分支 `feature/review-alignment`，在 GitHub 上走 **Pull Request → 合入 `dev` → 同步 `main`**，PR 里可以看到完整的变更说明与文件 diff。也就是说：历史节点保持原貌，PR 机制从本轮起真实启用，后续所有改动都走这条链路。
+
+### 9.1 第二轮评阅（v2）回应
+
+第二轮意见共 6 条，逐条核对了代码与文档原文，2 条不成立、4 条已处理：
+
+| 评阅意见 | 核对结果 | 处理 |
+| --- | --- | --- |
+| UC-05 主流程不完整，缺"库存超限"等异常 | 部分成立：原表只有一行概括 | 需求 §3.2 补 UC-05/06/08 的 6 步主流程与失败码；**"库存超限"不成立**：本期不做入库上限拦截，`max_stock` 只用于补货建议，已在 §3.2 明确写出这个取舍 |
+| 接口清单缺盘点提交接口 | **不成立**：`POST /api/stocktake/{takeNo}/submit` 在 §6 第 5 行已有，含状态机与调账说明 | 补强失败码说明并点明路径参数是 `takeNo` 而非数字 `id`；同时确认全系统 409 只来自 `applyChange` |
+| `applyChange` 未区分来源，`operation_type` 含义模糊 | **不成立**：流水表没有 `operation_type` 列，来源标识是 `biz_type`（四类取值）+ `biz_no`，由调用方传入（见 `db/schema.sql`） | 详细设计 §2.1 新增来源对照表，并说明**为何不拆** `applyChangeByOrder/ByStocktake` 两个方法 |
+| 补货直接改库存，应走正式入库单 | **不成立**：`ReplenishServiceImpl#createInbound` 只构造 `StockOrder` 后调用 `StockOrderServiceImpl#createInbound` | 详细设计 §2.1 末尾补一句说明，避免下次再被误读 |
+| 演示数据没覆盖盘点差异调账 | 成立：原草稿单明细 `actual = book`，提交看不出效果 | `db/demo-data.sql` 的草稿单改为与当前库存一致的账面值，预置两条差异（SKU0002 盘亏 2、SKU0004 盘盈 2），打开即能演示"提交后自动调账" |
+| 演示脚本没突出与实验版的增量 | 成立 | 演示脚本新增 §3.1，六步各配一句"对照实验版"的说法 |
+
+**分支清理**：合并后删除了 PR #1 的临时分支 `feature/review-alignment`；7 个 `feature/*` 功能分支**保留不删**——它们是提交图里 7 个 `--no-ff` 合并节点的另一端，删掉会让"按功能分支开发"这条证据只存在于日志文本里。仓库现有 9 个分支：`main`、`dev` 和 7 个功能分支。
+
